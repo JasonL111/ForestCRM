@@ -137,34 +137,3 @@ def test_packaged_default_and_explicit_fallback(routes, monkeypatch, image):
     assert launcher.main(["forest", "--qt"]) == 8
     gtk.assert_called_once()
     qt.assert_called_once()
-
-
-@pytest.mark.parametrize(("distro", "desktop", "x11", "wayland", "override", "expected"), [
-    ("opensuse-tumbleweed", "KDE", ":0", "wayland-0", None, "x11,wayland"),
-    ("opensuse-tumbleweed", "Vendor:Plasma", ":0", "wayland-1", None, "x11,wayland"),
-    ("opensuse-tumbleweed", "KDE", ":0", "wayland-0", "wayland", "wayland"),
-    ("opensuse-tumbleweed", "KDE", "", "wayland-0", None, None),
-    ("opensuse-tumbleweed", "KDE", ":0", "", None, None),
-    ("opensuse-tumbleweed", "GNOME", ":0", "wayland-0", None, None),
-    ("debian", "KDE", ":0", "wayland-0", None, None),
-])
-def test_appimage_gtk_backend(distro, desktop, x11, wayland, override, expected):
-    env = dict(XDG_CURRENT_DESKTOP=desktop, DISPLAY=x11, WAYLAND_DISPLAY=wayland,
-               GSK_RENDERER="cairo")
-    if override:
-        env["GDK_BACKEND"] = override
-    with patch.dict(os.environ, env, clear=True), patch(
-            "platform.freedesktop_os_release", return_value={"ID": distro}):
-        bundle._gtk_display_defaults()
-        assert os.environ.get("GDK_BACKEND") == expected
-
-
-@pytest.mark.parametrize(("available", "override", "expected"), [
-    (False, None, "cairo"), (False, "gl", "gl"), (True, None, None),
-])
-def test_appimage_renderer_without_gles(available, override, expected):
-    env = {"GSK_RENDERER": override} if override else {}
-    with patch.dict(os.environ, env, clear=True), patch(
-            "ctypes.CDLL", side_effect=None if available else OSError):
-        bundle._gtk_display_defaults()
-        assert os.environ.get("GSK_RENDERER") == expected

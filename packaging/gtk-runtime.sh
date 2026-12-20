@@ -13,9 +13,7 @@ if grep 'not found' /deps; then exit 1; fi
     printf '%s\n' "$lib"/lib{adwaita-1.so.0,gtk-4.so.1,girepository-1.0.so.1}
     awk '$2 == "=>" && $3 ~ /^\// {print $3}' /deps
 } | sort -u | while read -r file; do
-    # Fontconfig must understand the host font rules and cache format.
     case "${file##*/}" in
-        libfontconfig.so.*) continue ;;
         libc.so.*|libm.so.*|libdl.so.*|libpthread.so.*|librt.so.*|libresolv.so.*|libgcc_s.so.*|libstdc++.so.*) continue ;;
     esac
     cp -L "$file" "$out/lib/"

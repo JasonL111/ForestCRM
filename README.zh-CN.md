@@ -22,18 +22,16 @@ Linux x86_64 安装包默认使用 GTK 4 和 libadwaita。Qt 界面继续提供�
 - **AppImage** 内置 Python、PyGObject、GTK 4、libadwaita、设置架构和 GI 类型库，无需安装 GNOME。适用于 glibc 2.39+ 的 x86_64 桌面系统（在 Debian 13 上测试），使用系统字体和显卡驱动。启动命令末尾加 `--qt` 可回退。
 - **Flatpak** 的 GNOME 资料库和导出文件保存在 `~/.var/app/io.github.jasonl111.Forest/data/libraries/`。删除应用数据前，请先备份到其他位置。旧库不会自动迁移。打开外部文件夹用 `flatpak run io.github.jasonl111.Forest --qt`。
 
-从 [v2.0.2 社区版](https://github.com/JasonL111/ForestCRM/releases/tag/v2.0.2) 下载一种安装包和对应的 `.sha256` 文件，保存在同一目录。在该目录运行下方对应的命令。校验失败时请停止安装。
+从 [v2.0.1 社区版](https://github.com/JasonL111/ForestCRM/releases/tag/v2.0.1) 下载一种安装包和对应的 `.sha256` 文件，保存在同一目录。在该目录运行下方对应的命令。校验失败时请停止安装。
 
 <details>
 <summary>AppImage · 下载后直接运行</summary>
 
 ```sh
-sha256sum -c forest-2.0.2-x86_64.AppImage.sha256 &&
-chmod +x forest-2.0.2-x86_64.AppImage &&
-./forest-2.0.2-x86_64.AppImage
+sha256sum -c forest-2.0.1-x86_64.AppImage.sha256 &&
+chmod +x forest-2.0.1-x86_64.AppImage &&
+./forest-2.0.1-x86_64.AppImage
 ```
-
-在 openSUSE Tumbleweed 的 KDE Plasma 桌面上，AppImage 优先使用可用的 XWayland，以避开 GTK 启动崩溃。文件选择器的缩放可能有所不同。如需试用原生 Wayland，可运行 `GDK_BACKEND=wayland ./forest-2.0.2-x86_64.AppImage`。
 
 </details>
 
@@ -41,8 +39,8 @@ chmod +x forest-2.0.2-x86_64.AppImage &&
 <summary>Flatpak · 需要 Flathub 的 GNOME 50 运行时</summary>
 
 ```sh
-sha256sum -c forest-2.0.2-x86_64.flatpak.sha256 &&
-flatpak install --user --bundle forest-2.0.2-x86_64.flatpak &&
+sha256sum -c forest-2.0.1-x86_64.flatpak.sha256 &&
+flatpak install --user --bundle forest-2.0.1-x86_64.flatpak &&
 flatpak run io.github.jasonl111.Forest
 ```
 

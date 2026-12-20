@@ -127,7 +127,6 @@ jobs:
 
           GNOME is the default. Use --qt for the maintenance interface and for external Flatpak libraries.
           AppImage bundles GTK 4 and libadwaita. Use a current x86_64 Linux desktop with glibc 2.39 or newer. Flatpak uses GNOME Platform 50.
-          On openSUSE Tumbleweed with KDE Plasma, the AppImage prefers XWayland when available to avoid a GTK startup crash.
           Back up Flatpak libraries outside the app data directory before deleting app data.
 
           Download one package and its matching checksum. Verify before installation.

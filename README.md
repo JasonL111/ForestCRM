@@ -22,18 +22,16 @@ The Linux x86_64 packages use GTK 4 and libadwaita by default. Qt remains availa
 - **AppImage** bundles Python, PyGObject, GTK 4, libadwaita, schemas and GI typelibs. No GNOME installation is required. Use an x86_64 desktop with glibc 2.39+ (tested on Debian 13), system fonts and graphics drivers. Append `--qt` to use Qt.
 - **Flatpak** stores GNOME libraries and exports in `~/.var/app/io.github.jasonl111.Forest/data/libraries/`. Back them up elsewhere before deleting app data. Open existing external folders with `flatpak run io.github.jasonl111.Forest --qt`. No automatic migration occurs.
 
-Download one package and its matching `.sha256` file from the [v2.0.2 Community Release](https://github.com/JasonL111/ForestCRM/releases/tag/v2.0.2). Run the commands for that format in the download directory. Stop if verification fails.
+Download one package and its matching `.sha256` file from the [v2.0.1 Community Release](https://github.com/JasonL111/ForestCRM/releases/tag/v2.0.1). Run the commands for that format in the download directory. Stop if verification fails.
 
 <details>
 <summary>AppImage · Run directly</summary>
 
 ```sh
-sha256sum -c forest-2.0.2-x86_64.AppImage.sha256 &&
-chmod +x forest-2.0.2-x86_64.AppImage &&
-./forest-2.0.2-x86_64.AppImage
+sha256sum -c forest-2.0.1-x86_64.AppImage.sha256 &&
+chmod +x forest-2.0.1-x86_64.AppImage &&
+./forest-2.0.1-x86_64.AppImage
 ```
-
-On openSUSE Tumbleweed with KDE Plasma, the AppImage prefers XWayland when available to avoid a GTK startup crash. File dialogs may scale differently. To try native Wayland, run `GDK_BACKEND=wayland ./forest-2.0.2-x86_64.AppImage`.
 
 </details>
 
@@ -41,8 +39,8 @@ On openSUSE Tumbleweed with KDE Plasma, the AppImage prefers XWayland when avail
 <summary>Flatpak · Requires GNOME Platform 50 from Flathub</summary>
 
 ```sh
-sha256sum -c forest-2.0.2-x86_64.flatpak.sha256 &&
-flatpak install --user --bundle forest-2.0.2-x86_64.flatpak &&
+sha256sum -c forest-2.0.1-x86_64.flatpak.sha256 &&
+flatpak install --user --bundle forest-2.0.1-x86_64.flatpak &&
 flatpak run io.github.jasonl111.Forest
 ```
 
