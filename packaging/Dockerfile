@@ -112,7 +112,8 @@ COPY packaging/gtk-runtime.sh /collect.sh
 COPY --from=gtk-build /libgtk-4.so.1 /tmp/libgtk-4.so.1
 RUN test "$(dpkg-query -W -f='${Version}' libgtk-4-1)" = "4.18.6+ds-2" \
  && install /tmp/libgtk-4.so.1 "$(readlink -f /usr/lib/x86_64-linux-gnu/libgtk-4.so.1)" \
- && bash /collect.sh
+ && bash /collect.sh \
+ && cp -L /usr/lib/x86_64-linux-gnu/libgthread-2.0.so.0 /libgthread-2.0.so.0
 COPY packaging/gtk-dmabuf.patch /runtime/licenses/gtk-dmabuf.patch
 
 # --------------------------------------------------------------- assemble
@@ -132,6 +133,7 @@ RUN apt-get update \
 COPY --from=python /usr/local /usr/local
 COPY --from=llama /out /parts
 COPY --from=gtk /runtime /parts/gtk
+COPY --from=gtk /libgthread-2.0.so.0 /parts/
 COPY --from=runtime /out/runtime /out/pkg-versions-runtime.txt /parts/
 COPY --from=runtime /out/licenses /parts/runtime-licenses
 COPY packaging/assemble.py packaging/launcher.sh packaging/sources.txt /work/packaging/

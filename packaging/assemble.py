@@ -78,7 +78,7 @@ SYSTEM_LIBS = re.compile(
     r"^(linux-vdso|ld-linux-x86-64|libc|libm|libdl|libpthread|librt|libutil|libresolv|"
     r"libstdc\+\+|libgcc_s|libz|libzstd|liblzma|libffi|libexpat|libuuid|libssl|libcrypto|"
     r"libGL|libEGL|libOpenGL|libGLX|libgbm|libdrm|libvulkan|libfontconfig|libfreetype|"
-    r"libgirepository-1\.0|libglib-2\.0|libgthread-2\.0|libgobject-2\.0|libgio-2\.0|libX11|libX11-xcb|libXext|"
+    r"libgirepository-1\.0|libglib-2\.0|libgobject-2\.0|libgio-2\.0|libX11|libX11-xcb|libXext|"
     r"libxcb[a-z0-9-]*|libxkbcommon|libxkbcommon-x11|libwayland-client|libwayland-cursor|"
     r"libwayland-egl|libSM|libICE|libdbus-1|libselinux|libcap|libmtdev|libpcre2-8)\.so")
 
@@ -329,6 +329,9 @@ def main() -> None:
     site = install_wheels(py, a.wheels)
     shutil.copytree("/gi/usr/lib/python3/dist-packages/gi", site / "gi")
     prune_pyside(site)
+    # Qt needs GLib's separately packaged threading shim on minimal desktops.
+    # Keep it on Qt's own RUNPATH, outside the GTK interpreter's RPATH.
+    shutil.copy2(a.parts / "libgthread-2.0.so.0", site / "PySide6/Qt/lib")
     copy_app(stage, a.work, site)
     check_version(stage, a.version)
     copy_parts(stage, a.parts)
@@ -348,6 +351,7 @@ def main() -> None:
     system_libs = check_deps(stage)
     run(py / "bin" / PY, "-I", "-c",
         "import PySide6.QtWidgets, yaml, cryptography.hazmat.primitives.kdf.argon2, forest.paths;"
+        "assert '/PySide6/Qt/lib/libgthread-2.0.so.0' in open('/proc/self/maps').read();"
         "print('imports ok', PySide6.__version__)")
     compile_all(stage)
 
