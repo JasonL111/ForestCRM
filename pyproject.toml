@@ -1,0 +1,17 @@
+[project]
+name = "forest"
+# The version is the git tag (v1.2.3 -> 1.2.3); see packaging/version.py.
+dynamic = ["version"]
+description = "Offline desktop app for personal networking notes"
+requires-python = ">=3.13"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+# Runtime dependencies come from openSUSE packages, not pip:
+# python313-pyside6, python313-PyYAML, python313-cryptography.
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+# 不在仓库里留下 .pytest_cache
+addopts = "-p no:cacheprovider"

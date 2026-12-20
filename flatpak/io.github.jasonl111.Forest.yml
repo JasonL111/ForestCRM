@@ -1,0 +1,119 @@
+# Flatpak manifest for forest.
+#
+# Build and install locally (see flatpak/README.md):
+#   flatpak-builder --user --install --install-deps-from=flathub --force-clean \
+#       build-dir flatpak/io.github.jasonl111.Forest.yml
+#
+# For a Flathub submission, replace the `type: dir` source of the forest
+# module with `type: git` + `url` + `tag` + `commit`; Flathub does not accept
+# local directories.
+id: io.github.jasonl111.Forest
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: forest
+
+finish-args:
+  # Window: Wayland, or X11 where there is no Wayland
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # GPU: GTK drawing, and Vulkan for llama-server (handed to the model's
+  # sub-sandbox with --sandbox-flag=share-gpu, nothing else is)
+  - --device=dri
+  # Network: only for downloading a preset model from huggingface.co when the
+  # user presses 下载.  The model's sub-sandbox has no network.
+  - --share=network
+  # Sound: only the microphone for 听写 on 速记, opened while the user is
+  # dictating and closed on 完成 or 取消.  The model's sub-sandbox has no
+  # sound; its guard refuses to start if it can reach any socket.
+  - --socket=pulseaudio
+  # No --filesystem: GTK libraries live in app-private storage.
+  # Qt uses the chooser portal for external libraries.
+
+cleanup:
+  - /include
+  - /lib/cmake
+  - /lib/pkgconfig
+  - /share/man
+  - '*.a'
+
+modules:
+  - python3-deps.json
+
+  # Same checksum-pinned fallback as the x86_64 AppImage.
+  - name: qt-fallback
+    buildsystem: simple
+    build-commands:
+      - pip3 install --no-index --no-deps --no-cache-dir --prefix=/app *.whl
+    sources:
+      - type: file
+        url: https://files.pythonhosted.org/packages/84/58/7ecca315073e1ef37bacc1d5afcf005cb91a9ca1c98224d17cfd7bb252f4/pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl
+        sha256: a00502f8690532b30eb5a40fc2b9268cb43448c668030812f29b542c09f5cec2
+      - type: file
+        url: https://files.pythonhosted.org/packages/09/5d/9312919bf4b9697d55eab81345e7e549e0d45f0414452ef7624782f5721e/shiboken6-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl
+        sha256: d03e14ac31e1c14929ac3962120000165a14d87ffef518c6b06457786c1b6f03
+
+  # The GNOME SDK provides glslc but omits the SPIRV-Headers CMake package.
+  - name: spirv-headers
+    buildsystem: cmake-ninja
+    cleanup: ['*']
+    sources:
+      - type: archive
+        url: https://github.com/KhronosGroup/SPIRV-Headers/archive/refs/tags/vulkan-sdk-1.4.321.0.tar.gz
+        sha256: 5bbea925663d4cd2bab23efad53874f2718248a73dcaf9dd21dff8cb48e602fc
+
+  # llama-server, built from source with the Vulkan backend.  The source is
+  # the llama.cpp copy inside the llama-cpp-python 0.3.38 release on PyPI
+  # (vendor/llama.cpp), the same llama.cpp the AppImage build uses.  Nothing
+  # is downloaded at build time; the server gets no HTTPS client and no web UI.
+  - name: llama-server
+    buildsystem: simple
+    build-commands:
+      - cmake -S vendor/llama.cpp -B build -G Ninja
+        -DCMAKE_BUILD_TYPE=Release
+        -DBUILD_SHARED_LIBS=OFF
+        -DGGML_VULKAN=ON
+        -DGGML_NATIVE=OFF
+        -DLLAMA_OPENSSL=OFF
+        -DLLAMA_BUILD_UI=OFF
+        -DLLAMA_USE_PREBUILT_UI=OFF
+        -DLLAMA_CONNECT=OFF
+        -DLLAMA_BUILD_TESTS=OFF
+        -DLLAMA_BUILD_EXAMPLES=OFF
+        -DLLAMA_BUILD_APP=OFF
+        -DLLAMA_BUILD_TOOLS=ON
+        -DLLAMA_BUILD_SERVER=ON
+      # only llama-server is built and installed
+      - cmake --build build --target llama-server -j${FLATPAK_BUILDER_N_JOBS}
+      - install -Dm755 build/bin/llama-server ${FLATPAK_DEST}/bin/llama-server
+      - install -Dm644 vendor/llama.cpp/LICENSE ${FLATPAK_DEST}/share/licenses/io.github.jasonl111.Forest/llama.cpp-LICENSE
+      - cd vendor/llama.cpp && cp --parents licenses/LICENSE-* vendor/cpp-httplib/LICENSE vendor/hash/*/LICENSE* ${FLATPAK_DEST}/share/licenses/io.github.jasonl111.Forest/
+    sources:
+      - type: archive
+        url: https://files.pythonhosted.org/packages/6c/50/e3eba8a25c3927659da15d80bdc3f5ce8692f4f7cda16eeabde5185e1164/llama_cpp_python-0.3.38.tar.gz
+        sha256: 0570c9736b5e2a239b651da18687238eeba7fc2369dcdfd8cbb009dc1321e23f
+
+  - name: forest
+    buildsystem: simple
+    build-commands:
+      - install -d ${FLATPAK_DEST}/lib/forest
+      - cp -r src/forest ${FLATPAK_DEST}/lib/forest/
+      - find ${FLATPAK_DEST}/lib/forest -name __pycache__ -prune -exec rm -rf {} +
+      - python3 -m compileall -q ${FLATPAK_DEST}/lib/forest/forest
+      - install -Dm755 flatpak/forest.sh ${FLATPAK_DEST}/bin/forest
+      - install -Dm755 flatpak/forest-check-sandbox.sh ${FLATPAK_DEST}/bin/forest-check-sandbox
+      - install -Dm644 flatpak/io.github.jasonl111.Forest.desktop -t ${FLATPAK_DEST}/share/applications
+      # adds this version's <release>, from src/forest/_version.py (stamped
+      # before the build from the git tag, see packaging/version.py)
+      - python3 -I packaging/version.py metainfo flatpak/io.github.jasonl111.Forest.metainfo.xml
+        ${FLATPAK_DEST}/share/metainfo/io.github.jasonl111.Forest.metainfo.xml
+      - install -Dm644 data/forest.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/io.github.jasonl111.Forest.svg
+      - install -Dm644 LICENSE THIRD_PARTY.md LICENSES/* -t ${FLATPAK_DEST}/share/licenses/io.github.jasonl111.Forest
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - .git
+          - build-dir
+          - .flatpak-builder

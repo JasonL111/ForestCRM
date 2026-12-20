@@ -1,0 +1,74 @@
+# Test builds retain files for seven days. release.yml calls this same build on tags.
+name: appimage
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "src/forest/**"
+      - "data/**"
+      - "tests/gnome_packaged_library.py"
+      - "packaging/**"
+      - ".github/workflows/appimage.yml"
+  workflow_call:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: appimage-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache the pinned downloads (build.sh checks every SHA-256 again)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packaging/cache
+          key: sources-${{ hashFiles('packaging/sources.txt') }}
+
+      - name: Build
+        run: CONTAINER_ENGINE=docker packaging/build.sh
+
+      - name: Check the AppImage
+        run: |
+          cd dist
+          sha256sum -c "$(ls *.sha256)"
+          sudo apt-get install -y -q --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          mkdir /tmp/x && cp ./*.AppImage /tmp/x/ && cd /tmp/x
+          ./*.AppImage --appimage-extract >/dev/null
+          cd squashfs-root
+          sha256sum -c --quiet MANIFEST.sha256
+          QT_QPA_PLATFORM=offscreen python/bin/python3.13 -I -c "import PySide6.QtWidgets, yaml, cryptography, forest; print('imports ok')"
+          python/bin/python3.13 -I -B "$GITHUB_WORKSPACE/packaging/check-sandbox.py"
+
+      - name: Launch GTK and the explicit Qt fallback on Debian 13
+        run: |
+          docker run --rm -v /tmp/x/squashfs-root:/opt/forest:ro \
+            -v "$PWD/tests/gnome_packaged_library.py:/library-test.py:ro" \
+            -v "$PWD/packaging:/checks:ro" debian:13 bash -ec '
+              apt-get update -qq
+              apt-get install -y --no-install-recommends libgl1 libegl1 libxkbcommon0 libdbus-1-3 xvfb xauth dbus-daemon x11-utils xdotool fonts-dejavu-core libglib2.0-0t64
+              cd /opt/forest
+              test ! -e /usr/lib/x86_64-linux-gnu/libgtk-4.so.1
+              test ! -e /usr/lib/x86_64-linux-gnu/libadwaita-1.so.0
+              xvfb-run -a dbus-run-session -- bash /checks/check-desktop.sh ./AppRun
+              GSK_RENDERER=cairo xvfb-run -a dbus-run-session -- python/bin/forest-gtk -I -B /checks/check-gtk.py
+              QT_QPA_PLATFORM=offscreen python/bin/python3.13 -I -B /checks/check-qt.py
+            '
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: appimage
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Start forest from a git checkout.  Usage: bin/forest [--qt] [library-dir]
+set -eu
+here=$(/usr/bin/dirname "$(/usr/bin/readlink -f "$0")")
+root=$(/usr/bin/dirname "$here")
+unset PYTHONPATH PYTHONHOME PYTHONSTARTUP QT_PLUGIN_PATH QT_QPA_PLATFORM_PLUGIN_PATH \
+      QML_IMPORT_PATH QML2_IMPORT_PATH
+exec /usr/bin/python3 -I -B -c '
+import sys
+sys.path.insert(0, sys.argv.pop(1))
+from forest.__main__ import main
+sys.exit(main())
+' "$root/src" "$@"

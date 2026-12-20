@@ -1,0 +1,80 @@
+name: flatpak
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "src/forest/**"
+      - "data/**"
+      - "packaging/check-desktop.sh"
+      - "flatpak/**"
+      - "tests/gnome_packaged_library.py"
+      - "packaging/check-qt.py"
+      - "packaging/version.py"
+      - ".github/workflows/flatpak.yml"
+  workflow_dispatch:
+  workflow_call:
+
+permissions: {}
+concurrency:
+  group: flatpak-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    permissions:
+      contents: read
+    env:
+      APP: io.github.jasonl111.Forest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install Flatpak and SVG support
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder librsvg2-common dbus-x11 elfutils xvfb xauth x11-utils xdotool
+          flatpak --version
+          flatpak-builder --version
+          df -h /
+      - name: Fetch runtimes and checksum-pinned sources
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          for attempt in 1 2 3; do
+            if flatpak-builder --user --install-deps-from=flathub --download-only --force-clean \
+                "$RUNNER_TEMP/build-dir" "flatpak/$APP.yml"; then
+              break
+            fi
+            if (( attempt == 3 )); then exit 1; fi
+            sleep "$((attempt * 10))"
+          done
+      - name: Stamp the version from the git tag
+        run: echo "FOREST_VERSION=$(python3 -I packaging/version.py stamp)" >> "$GITHUB_ENV"
+      - name: Build from verified local sources
+        run: |
+          flatpak-builder --user --disable-download --force-clean --repo="$RUNNER_TEMP/repo" \
+            "$RUNNER_TEMP/build-dir" "flatpak/$APP.yml"
+          mkdir dist
+          name="forest-$FOREST_VERSION-x86_64.flatpak"
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            "$RUNNER_TEMP/repo" "dist/$name" "$APP" master
+          (cd dist && sha256sum "$name" > "$name.sha256")
+      - name: Install bundle and verify isolation and refusal cases
+        run: |
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$RUNNER_TEMP/runtime}"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          xvfb-run -a dbus-run-session -- bash -eu <<'CHECK'
+          flatpak install --user --noninteractive --bundle dist/*.flatpak
+          flatpak run --user --command=python3 --env=PYTHONPATH=/app/lib/forest "$APP" -c 'import forest, PySide6.QtWidgets, yaml, cryptography.hazmat.primitives.kdf.argon2'
+          bash packaging/check-desktop.sh flatpak run --user --env=GSK_RENDERER=cairo "$APP"
+          flatpak run --user --command=python3 --env=PYTHONPATH=/app/lib/forest --env=QT_QPA_PLATFORM=offscreen "$APP" -P - < packaging/check-qt.py
+          flatpak run --user --command=python3 --env=PYTHONPATH=/app/lib/forest --env=GSK_RENDERER=cairo "$APP" -P - < tests/gnome_packaged_library.py
+          flatpak run --user --command=forest-check-sandbox "$APP"
+          CHECK
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: flatpak
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,143 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+  # A manual run exercises both package builds and verification without publishing.
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      prefix: ${{ steps.version.outputs.prefix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      # The version is the tag (v1.2.3 -> 1.2.3). Both builds ask the same
+      # script, and verify fails if their file names do not match this prefix.
+      - id: version
+        run: |
+          version=$(python3 -I packaging/version.py)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" != "refs/tags/v$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME is not a version like v1.2.3 or v1.2.3-rc1"
+            exit 1
+          fi
+          echo "forest $version"
+          echo "prefix=forest-$version-x86_64" >> "$GITHUB_OUTPUT"
+
+  tests:
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  appimage:
+    needs: tests
+    permissions:
+      contents: read
+    uses: ./.github/workflows/appimage.yml
+
+  flatpak:
+    needs: tests
+    permissions:
+      contents: read
+    uses: ./.github/workflows/flatpak.yml
+
+  verify:
+    needs: [version, appimage, flatpak]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    outputs:
+      digest: ${{ steps.check.outputs.digest }}
+    env:
+      PREFIX: ${{ needs.version.outputs.prefix }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: appimage
+          path: appimage
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: flatpak
+          path: flatpak
+      - name: Verify both packages and bind the release to these bytes
+        id: check
+        run: |
+          set -euo pipefail
+          for kind in AppImage flatpak; do
+            file="$PREFIX.$kind"
+            (cd "${kind,,}" && sha256sum "$file" | cmp - "$file.sha256")
+          done
+          jq -e '.default_ui == "GNOME"' appimage/BUNDLE.json >/dev/null
+          digest=$(sha256sum appimage/* flatpak/* | sha256sum | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Attest the verified release files
+        if: github.event.repository.visibility == 'public' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: |
+            appimage/*
+            flatpak/*
+
+  publish:
+    needs: [version, verify]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: appimage
+          path: appimage
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: flatpak
+          path: flatpak
+      - name: Publish both formats together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREFIX: ${{ needs.version.outputs.prefix }}
+          VISIBILITY: ${{ github.event.repository.visibility }}
+          DIGEST: ${{ needs.verify.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$(sha256sum appimage/* flatpak/* | sha256sum | cut -d' ' -f1)" == "$DIGEST" ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" == "$GITHUB_SHA" ]]
+          [[ "$VISIBILITY" == public ]]
+          args=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then args+=(--prerelease); fi
+          cat > notes.md <<NOTES
+          Linux x86_64 · [Build and sandbox checks]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) · $GITHUB_SHA
+
+          Verify each package with \`gh attestation verify FILE --repo $GITHUB_REPOSITORY\`.
+          [Source code]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME) · [Third-party sources and licenses]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/THIRD_PARTY.md)
+
+          GNOME is the default. Use --qt for the maintenance interface and for external Flatpak libraries.
+          AppImage bundles GTK 4 and libadwaita. Use a current x86_64 Linux desktop with glibc 2.39 or newer. Flatpak uses GNOME Platform 50.
+          Back up Flatpak libraries outside the app data directory before deleting app data.
+
+          Download one package and its matching checksum. Verify before installation.
+
+          ~~~sh
+          sha256sum -c $PREFIX.AppImage.sha256
+
+          sha256sum -c $PREFIX.flatpak.sha256
+          ~~~
+          NOTES
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag "${args[@]}" \
+            --title "Forest CRM $GITHUB_REF_NAME — Community Edition" --notes-file notes.md \
+            "appimage/$PREFIX.AppImage" "appimage/$PREFIX.AppImage.sha256" appimage/BUNDLE.json \
+            "flatpak/$PREFIX.flatpak" "flatpak/$PREFIX.flatpak.sha256"

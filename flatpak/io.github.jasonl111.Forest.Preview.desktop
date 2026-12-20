@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Forest GNOME Preview
+Name[zh_CN]=Forest GNOME 预览
+Comment=Try the native Forest interface with sample data
+Comment[zh_CN]=使用示例数据体验 Forest 原生界面
+Exec=forest-gnome-preview
+Icon=io.github.jasonl111.Forest.Preview
+Terminal=false
+Categories=Office;ContactManagement;
+Keywords=contacts;notes;reminders;
+Keywords[zh_CN]=联系人;笔记;提醒;

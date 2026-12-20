@@ -1,0 +1,19 @@
+#!/usr/bin/python3 -I
+"""Opt in to G01 under the Flatpak's own session bus name."""
+import sys
+
+if len(sys.argv) != 1:
+    raise SystemExit(2)
+
+sys.path.insert(0, "/app/lib/forest")
+from forest.harden import disable_core_dumps
+
+disable_core_dumps()
+from forest import flatpak, i18n
+from forest.gnome.library import Adw, LibraryFlow
+
+i18n.set_language(i18n.system_language())
+app = Adw.Application(application_id=flatpak.app_id())
+flow = LibraryFlow(app)
+app.connect("activate", lambda _: flow.window.present() if flow.window else flow.landing())
+raise SystemExit(app.run([sys.argv[0]]))

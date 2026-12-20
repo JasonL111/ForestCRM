@@ -1,0 +1,50 @@
+name: Flatpak document grant QA
+on:
+  pull_request:
+    paths:
+      - 'tests/gnome_portal_*.py'
+      - 'tests/test_portal_grant.py'
+      - '.github/workflows/portal-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  documents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - name: Fetch an unmodified main Flatpak for the external test driver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list --workflow flatpak.yml --branch main --event push --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "Main build $id"
+          for attempt in {1..100}; do
+            state=$(gh run view "$id" --json status --jq .status)
+            if [[ $state == completed ]]; then break; fi
+            sleep 12
+          done
+          test "$(gh run view "$id" --json conclusion --jq .conclusion)" = success
+          gh run download "$id" --name flatpak --dir "$RUNNER_TEMP/bundle"
+          (cd "$RUNNER_TEMP/bundle" && sha256sum -c ./*.sha256)
+      - name: Test real read-only, writable and revoked document grants
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends flatpak fuse3 xdg-desktop-portal xdg-desktop-portal-gtk dbus-x11 xvfb xauth xdotool python3-gi
+          python -m pip install --require-hashes --only-binary=:all: -r .github/requirements-gnome-private.txt
+          export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$RUNNER_TEMP/runtime}"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          xvfb-run -a dbus-run-session -- bash -eu <<'CHECK'
+          flatpak install --user --noninteractive --bundle "$RUNNER_TEMP"/bundle/*.flatpak
+          gdbus call --session --dest org.freedesktop.portal.Desktop --object-path /org/freedesktop/portal/desktop --method org.freedesktop.DBus.Properties.Get org.freedesktop.portal.FileChooser version
+          PYTHONPATH=src python -B tests/gnome_portal_documents.py
+          PYTHONPATH=src timeout 130 python -B tests/gnome_portal_xvfb.py
+          CHECK

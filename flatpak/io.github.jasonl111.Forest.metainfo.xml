@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.jasonl111.Forest</id>
+  <name>Forest</name>
+  <summary>Offline notes about the people you know</summary>
+  <summary xml:lang="zh_CN">离线的人脉笔记</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <developer id="io.github.jasonl111">
+    <name>JasonL111</name>
+  </developer>
+  <description>
+    <p>
+      Forest CRM keeps notes about the people you know in app storage. Use --qt for
+      external libraries. Record how you met, what you talked about, when you last got
+      in touch, and what you promised. It reminds you of birthdays, of people
+      you have not contacted for a while, and of promises that are due.
+    </p>
+    <p>
+      An optional local language model can answer questions about your notes
+      and draft messages. It runs on your own GPU through Vulkan, inside a
+      separate sandbox with no network and no access to your files except the
+      model. Nothing is ever sent anywhere; the network is only used when you
+      choose to download a model.
+    </p>
+    <p>
+      The interface is in English and Chinese. It follows the system language,
+      and you can change it under Settings › Language.
+    </p>
+    <p xml:lang="zh_CN">
+      Forest CRM 将资料库存放在应用内。打开外部资料库请用 --qt 启动。你可以记录怎么认识的、聊过什么、
+      上次联系是什么时候、答应过什么。它会提醒你生日、很久没联系的人和快到期的承诺。
+    </p>
+    <p xml:lang="zh_CN">
+      可以选用本地语言模型来回答关于笔记的问题、起草消息。模型用 Vulkan 在你自己的显卡上运行，
+      关在单独的沙箱里：不联网，除了模型文件什么都看不到。什么都不会发出去；只有你点下载模型时才联网。
+    </p>
+    <p xml:lang="zh_CN">
+      界面有中文和英文两种，默认跟随系统语言，也可以在「设置 › 界面语言」里切换。
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.jasonl111.Forest.desktop</launchable>
+  <url type="homepage">https://github.com/JasonL111/ForestCRM</url>
+  <url type="bugtracker">https://github.com/JasonL111/ForestCRM/issues</url>
+  <url type="vcs-browser">https://github.com/JasonL111/ForestCRM</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Contact details and reminders</caption>
+      <caption xml:lang="zh_CN">联系人资料和提醒</caption>
+      <image>https://raw.githubusercontent.com/JasonL111/ForestCRM/main/docs/hig/115/profile-en-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Contact notes</caption>
+      <caption xml:lang="zh_CN">联系人笔记</caption>
+      <image>https://raw.githubusercontent.com/JasonL111/ForestCRM/main/docs/hig/115/notes-en-light.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <branding>
+    <color type="primary" scheme_preference="light">#e8f0e6</color>
+    <color type="primary" scheme_preference="dark">#2c3a2e</color>
+  </branding>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <categories>
+    <category>Office</category>
+    <category>ContactManagement</category>
+  </categories>
+  <keywords>
+    <keyword>contacts</keyword>
+    <keyword>networking</keyword>
+    <keyword>notes</keyword>
+    <keyword xml:lang="zh_CN">人脉</keyword>
+    <keyword xml:lang="zh_CN">笔记</keyword>
+  </keywords>
+  <languages>
+    <lang>en</lang>
+    <lang>zh_CN</lang>
+  </languages>
+  <!-- The build adds this version's <release> line from the git tag
+       (packaging/version.py metainfo); do not add one by hand. -->
+  <releases>
+    <release type="development" version="0.1.0-rc1" date="2026-12-12">
+      <description>
+        <p>First Flatpak release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

@@ -1,0 +1,24 @@
+# Everything packaging/build.sh downloads, pinned by SHA-256: wheels and the
+# llama.cpp source from PyPI, the Chinese fonts from their authors' GitHub releases.
+# Format: sha256  file-name  url
+#
+# Python packages for the bundled CPython 3.13 (x86_64 Linux wheels):
+a00502f8690532b30eb5a40fc2b9268cb43448c668030812f29b542c09f5cec2  pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl  https://files.pythonhosted.org/packages/84/58/7ecca315073e1ef37bacc1d5afcf005cb91a9ca1c98224d17cfd7bb252f4/pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl
+d03e14ac31e1c14929ac3962120000165a14d87ffef518c6b06457786c1b6f03  shiboken6-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl  https://files.pythonhosted.org/packages/09/5d/9312919bf4b9697d55eab81345e7e549e0d45f0414452ef7624782f5721e/shiboken6-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl
+50588147ab2c6a59b5f990a4905db80899a6c2bd197e046a6201f1e67587e794  pyyaml-6.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl  https://files.pythonhosted.org/packages/70/f2/f280d52f22f6d9853517d02495c02fbf4c80214fae8ca498efa8605013da/pyyaml-6.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl
+17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54  cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl  https://files.pythonhosted.org/packages/fa/c2/26ca25185c0c1c42b6fbb1ec514c6fdf139be1d791c9071fd36d88987503/cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl
+a931079504ecc49efed7744c476a5c343a92fabf66dec2db95edb1b2fdc770e2  cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl  https://files.pythonhosted.org/packages/95/95/86342356ff5953b3fb06f7ef7c5bee212d45e770abc7218d451b9148313c/cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl
+a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e  pycparser-3.12-py3-none-any.whl  https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl
+#
+# llama.cpp source for the bundled llama-server: the copy vendored in the
+# llama-cpp-python sdist (upstream commit f5e6915c28f1, 2026-11-23).  Only
+# vendor/llama.cpp is used; the Python binding is ignored.
+0570c9736b5e2a239b651da18687238eeba7fc2369dcdfd8cbb009dc1321e23f  llama_cpp_python-0.3.38.tar.gz  https://files.pythonhosted.org/packages/6c/50/e3eba8a25c3927659da15d80bdc3f5ce8692f4f7cda16eeabde5185e1164/llama_cpp_python-0.3.38.tar.gz
+#
+# Chinese font (SIL OFL 1.1).  Source Han Sans 2.005R (思源黑体): the
+# official Simplified Chinese subset (SubsetOTF/CN), from which assemble.py
+# keeps Regular, Medium and Bold.
+3a769d1b082ebd813cdb4c06ea57d29b340bce548edcc8e61976b78ca28e6236  19_SourceHanSansCN.zip  https://github.com/adobe-fonts/source-han-sans/releases/download/2.005R/19_SourceHanSansCN.zip
+
+# Debian 13 PyGObject built for the bundled CPython ABI.
+c1a63f7fd1ca15f5ae7483136a7ee736d97955133ec11796a744cedfa7b3aca5  python3-gi_3.50.0-4+b1_amd64.deb  https://deb.debian.org/debian/pool/main/p/pygobject/python3-gi_3.50.0-4+b1_amd64.deb

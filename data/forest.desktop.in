@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Forest
+GenericName=Networking notes
+GenericName[zh]=人脉笔记
+Comment=Offline notes about the people you know
+Comment[zh]=离线的人脉笔记管理
+Exec=@FOREST_BIN@
+Icon=forest
+Terminal=false
+Categories=Office;ContactManagement;GTK;GNOME;
+Keywords=contacts;people;notes;networking;
+Keywords[zh]=人脉;笔记;联系人;contacts;notes;
+StartupWMClass=io.github.jasonl111.Forest

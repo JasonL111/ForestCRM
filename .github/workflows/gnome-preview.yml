@@ -1,0 +1,148 @@
+name: GNOME smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bin/forest'
+      - 'src/forest/__main__.py'
+      - 'src/forest/harden.py'
+      - 'src/forest/gnome/**'
+      - 'src/forest/i18n/**'
+      - 'tests/gnome_*.py'
+      - 'tests/fixtures/preview_contacts.json'
+      - '.github/requirements-gnome-private.txt'
+      - '.github/workflows/gnome-preview.yml'
+  pull_request:
+    paths:
+      - 'bin/forest'
+      - 'src/forest/__main__.py'
+      - 'src/forest/harden.py'
+      - 'src/forest/gnome/**'
+      - 'src/forest/i18n/**'
+      - 'tests/gnome_*.py'
+      - 'tests/fixtures/preview_contacts.json'
+      - '.github/requirements-gnome-private.txt'
+      - '.github/workflows/gnome-preview.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    # Ubuntu 26.04 binds python3-gi to Python 3.14. Debian 13 ships
+    # the matching system GI bindings for Python 3.13 and libadwaita 1.7.
+    container: debian:13
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install GTK and virtual display
+        run: |
+          apt-get update -q
+          apt-get install -y --no-install-recommends ca-certificates python3-pip python3-venv python3-gi at-spi2-core gir1.2-gtk-4.0 gir1.2-adw-1 xvfb xauth xdotool dbus-daemon imagemagick adwaita-icon-theme librsvg2-common fonts-wqy-zenhei fonts-cantarell
+          # Use a consistent font for the 150% layout checks. The
+          # minimal runner otherwise falls back to a different sans face.
+          mkdir -p "$RUNNER_TEMP/gnome-config/gtk-4.0"
+          printf '[Settings]\ngtk-font-name=Cantarell 11\n' > "$RUNNER_TEMP/gnome-config/gtk-4.0/settings.ini"
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/gnome-config" >> "$GITHUB_ENV"
+          /usr/bin/python3 -I - <<'PY'
+          import platform, sys
+          import gi
+          gi.require_version("Adw", "1")
+          from gi.repository import Adw
+          version = (Adw.get_major_version(), Adw.get_minor_version(), Adw.get_micro_version())
+          print("Python", platform.python_version(), "libadwaita", ".".join(map(str, version)))
+          assert platform.machine() == "x86_64" and sys.version_info[:2] == (3, 13)
+          assert version >= (1, 7)
+          PY
+      - name: Install and verify pinned Python dependencies
+        run: |
+          venv="$RUNNER_TEMP/gnome-private"
+          /usr/bin/python3 -m venv --system-site-packages --without-pip "$venv"
+          python3 -Im pip --isolated --python "$venv/bin/python" install \
+            --disable-pip-version-check --require-hashes --only-binary=:all: \
+            --no-cache-dir --no-deps --ignore-installed -r .github/requirements-gnome-private.txt
+          "$venv/bin/python" -I - <<'PY'
+          import sysconfig
+          from pathlib import Path
+          from importlib import metadata
+          import gi
+          import yaml
+          from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
+          gi.require_version("Gtk", "4.0")
+          gi.require_version("Adw", "1")
+          from gi.repository import Adw, Gtk
+          assert hasattr(Adw.ApplicationWindow, "get_visible_dialog")
+          pinned = {"PyYAML": "6.0.4", "cryptography": "51.0.1", "cffi": "2.1.1", "pycparser": "3.12"}
+          top = Path(sysconfig.get_path("purelib")).resolve()
+          for name, version in pinned.items():
+              wheel = metadata.distribution(name)
+              assert wheel.version == version and Path(wheel.locate_file("")).resolve() == top, name
+          PY
+          echo "$venv/bin" >> "$GITHUB_PATH"
+      - name: Package and start the native Linux launcher
+        env:
+          GSK_RENDERER: cairo
+          GDK_BACKEND: x11
+        run: |
+          stage="$RUNNER_TEMP/forest-linux"
+          mkdir -p "$stage/bin" "$stage/src" "$stage/tests/fixtures/library" native-build
+          cp -R src/forest "$stage/src/"
+          cp -R tests/fixtures/library/people "$stage/tests/fixtures/library/"
+          cp tests/fixtures/library/_template.md "$stage/tests/fixtures/library/"
+          cp -R LICENSE LICENSES THIRD_PARTY.md README.md README.zh-CN.md data "$stage/"
+          # The clean, pip-free venv holds just the four verified wheels and
+          # their licenses. Use its exact ABI with the host's PyGObject.
+          cp -R "$RUNNER_TEMP/gnome-private/lib/python3.13/site-packages/." "$stage/src/"
+          sed 's|^exec /usr/bin/python3 |exec /usr/bin/python3.13 |' bin/forest > "$stage/bin/forest"
+          chmod 755 "$stage/bin/forest"
+          echo "$GITHUB_SHA" > "$stage/REVISION"
+          tar --exclude='__pycache__' -czf native-build/forest-linux.tar.gz -C "$RUNNER_TEMP" forest-linux
+          (cd native-build && sha256sum forest-linux.tar.gz > forest-linux.tar.gz.sha256)
+          unpack=$(mktemp -d)
+          tar -xzf native-build/forest-linux.tar.gz -C "$unpack"
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_launcher.py "$unpack/forest-linux/bin/forest"
+      - name: Exercise GNOME window with synthetic contacts
+        env:
+          PYTHONPATH: src
+          GSK_RENDERER: cairo
+          GDK_BACKEND: x11
+          FOREST_GNOME_SCREENSHOT_DIR: gnome-screenshots
+          GSETTINGS_BACKEND: memory
+        run: |
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_smoke.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_hig_keyboard.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_profile_smoke.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_capture_keyboard.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_assistant_preview.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_preferences_smoke.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_today_settings_smoke.py
+      - name: Exercise private library with a disposable encrypted fixture
+        env:
+          PYTHONPATH: src
+          GSK_RENDERER: cairo
+          GDK_BACKEND: x11
+          GSETTINGS_BACKEND: memory
+        run: |
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_private_smoke.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_packaged_library.py simulate
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_portal_smoke.py
+          FOREST_GNOME_SCREENSHOT_DIR=gnome-screenshots xvfb-run -a dbus-run-session -- python -B tests/gnome_lifecycle_smoke.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_activity_smoke.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_followups_smoke.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_transfers.py
+          xvfb-run -a dbus-run-session -- python -B tests/gnome_integrity.py
+      - name: Store wide and narrow GNOME screenshots
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: forest-gnome-screenshots
+          path: gnome-screenshots/*.png
+          if-no-files-found: error
+          retention-days: 3
+      - name: Upload the tested native launcher and checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: forest-linux-gtk4-x86_64
+          path: native-build/
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 310 310" role="img" aria-label="Forest layered canopy">
+  <title>Forest — Layered Canopy (Circular)</title>
+  <defs>
+    <linearGradient id="tile" x1=".14" y1="0" x2=".85" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f8f9f6"/><stop offset=".48" stop-color="#edf1e9"/><stop offset="1" stop-color="#e3e9df"/>
+    </linearGradient>
+    <radialGradient id="halo" cx=".5" cy=".63" r=".45" gradientUnits="objectBoundingBox">
+      <stop stop-color="#8db48b" stop-opacity=".24"/><stop offset="1" stop-color="#a7c6a0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="nw" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dbead5"/><stop offset="1" stop-color="#a9cca6"/></linearGradient>
+    <linearGradient id="ne" x1="0" y1="0" x2="1" y2=".8"><stop stop-color="#80b085"/><stop offset="1" stop-color="#d1e5cc"/></linearGradient>
+    <linearGradient id="e" x1="0" y1="0" x2="1" y2=".9"><stop stop-color="#7aaa80"/><stop offset="1" stop-color="#b9d6b4"/></linearGradient>
+    <linearGradient id="se" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="#4b8b61"/><stop offset="1" stop-color="#aed0ab"/></linearGradient>
+    <linearGradient id="sw" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#6fa77a"/><stop offset="1" stop-color="#c5dec0"/></linearGradient>
+    <linearGradient id="w" x1="0" y1="0" x2=".9" y2="1"><stop stop-color="#9ac19a"/><stop offset="1" stop-color="#c9e0c4"/></linearGradient>
+    <linearGradient id="center" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#579067"/><stop offset="1" stop-color="#245e40"/></linearGradient>
+  </defs>
+  <g>
+    <circle cx="155" cy="155" r="140" fill="url(#tile)"/>
+    <circle cx="155" cy="155" r="138" fill="url(#halo)"/>
+    <g stroke-linejoin="round">
+      <path d="M154 153 62 100 Q51 94 66 85 L133 46 Q154 34 154 60Z" fill="url(#nw)"/>
+      <path d="M154 153 V61 Q154 40 171 46 L244 88 Q261 98 247 106Z" fill="url(#ne)"/>
+      <path d="M154 153 246 100 Q260 92 260 116 V194 Q260 215 246 207Z" fill="url(#e)"/>
+      <path d="M154 153 246 190 Q261 204 244 220 L176 260 Q154 270 154 249Z" fill="url(#se)"/>
+      <path d="M154 153 V248 Q154 274 136 260 L67 221 Q47 209 65 191Z" fill="url(#sw)"/>
+      <path d="M154 153 64 206 Q49 216 49 194 V115 Q49 91 64 100Z" fill="url(#w)"/>
+      <path d="M154 131 Q158 138 165 140 Q174 145 174 154 Q174 163 165 168 Q157 171 154 177 Q150 171 143 167 Q135 162 135 154 Q135 144 144 140 Q151 137 154 131Z" fill="url(#center)" opacity=".87"/>
+      <path d="M154 132 Q154 145 136 153 Q145 158 154 153Z" fill="#8ebf95" opacity=".24"/>
+      <path d="M154 153 173 145 Q177 160 154 175Z" fill="#19563b" opacity=".22"/>
+    </g>
+  </g>
+</svg>

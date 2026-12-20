@@ -1,0 +1,118 @@
+{
+  "app-id": "io.github.jasonl111.Forest.Preview",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "50",
+  "sdk": "org.gnome.Sdk",
+  "command": "forest-gnome-preview",
+  "finish-args": [
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--share=ipc",
+    "--device=dri",
+    "--share=network",
+    "--socket=pulseaudio"
+  ],
+  "// permissions": {
+    "--socket=wayland": "Native GNOME window on Wayland.",
+    "--socket=fallback-x11": "Display the window on desktops without Wayland.",
+    "--share=ipc": "Shared memory for the X11 fallback.",
+    "--device=dri": "GTK rendering and Vulkan compute for the isolated model.",
+    "--socket=pulseaudio": "Microphone for explicitly started Capture dictation only. The model sub-sandbox has no audio access.",
+    "--share=network": "Only for user-confirmed preset downloads in library mode. The model sub-sandbox has no network."
+  },
+  "cleanup": [
+    "/include",
+    "/lib/cmake",
+    "/lib/pkgconfig",
+    "/share/man",
+    "*.a"
+  ],
+  "modules": [
+    "python3-deps.json",
+    {
+      "name": "spirv-headers",
+      "buildsystem": "cmake-ninja",
+      "cleanup": [
+        "*"
+      ],
+      "sources": [
+        {
+          "type": "archive",
+          "url": "https://github.com/KhronosGroup/SPIRV-Headers/archive/refs/tags/vulkan-sdk-1.4.321.0.tar.gz",
+          "sha256": "5bbea925663d4cd2bab23efad53874f2718248a73dcaf9dd21dff8cb48e602fc"
+        }
+      ]
+    },
+    {
+      "name": "llama-server",
+      "buildsystem": "simple",
+      "build-commands": [
+        "cmake -S vendor/llama.cpp -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DGGML_VULKAN=ON -DGGML_NATIVE=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DLLAMA_CONNECT=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_BUILD_TOOLS=ON -DLLAMA_BUILD_SERVER=ON",
+        "cmake --build build --target llama-server -j${FLATPAK_BUILDER_N_JOBS}",
+        "install -Dm755 build/bin/llama-server ${FLATPAK_DEST}/bin/llama-server",
+        "install -Dm644 vendor/llama.cpp/LICENSE ${FLATPAK_DEST}/share/licenses/io.github.jasonl111.Forest.Preview/llama.cpp-LICENSE",
+        "cd vendor/llama.cpp && cp --parents licenses/LICENSE-* vendor/cpp-httplib/LICENSE vendor/hash/*/LICENSE* /app/share/licenses/io.github.jasonl111.Forest.Preview/"
+      ],
+      "sources": [
+        {
+          "type": "archive",
+          "url": "https://files.pythonhosted.org/packages/6c/50/e3eba8a25c3927659da15d80bdc3f5ce8692f4f7cda16eeabde5185e1164/llama_cpp_python-0.3.38.tar.gz",
+          "sha256": "0570c9736b5e2a239b651da18687238eeba7fc2369dcdfd8cbb009dc1321e23f"
+        }
+      ]
+    },
+    {
+      "name": "forest-gnome-preview",
+      "buildsystem": "simple",
+      "build-commands": [
+        "mkdir -p /app/lib/forest /app/bin",
+        "cp -R upstream/src/forest /app/lib/forest/",
+        "install -Dm644 upstream/tests/gnome_demo.py /app/lib/forest/gnome_demo.py",
+        "install -Dm644 upstream/tests/fixtures/preview_contacts.json /app/lib/forest/fixtures/preview_contacts.json",
+        "install -Dm644 upstream/THIRD_PARTY.md upstream/LICENSES/* -t /app/share/licenses/io.github.jasonl111.Forest.Preview",
+        "printf '%s\\n' \"version = '0.1.0-preview2'\" > /app/lib/forest/forest/_version.py",
+        "find /app/lib/forest -name __pycache__ -prune -exec rm -rf {} +",
+        "install -Dm644 upstream/LICENSE /app/share/licenses/io.github.jasonl111.Forest.Preview/LICENSE",
+        "install -Dm755 forest-check-sandbox.sh /app/bin/forest-check-sandbox",
+        "install -Dm755 forest-gnome-library /app/bin/forest-gnome-library",
+        "printf '%s\\n' '#!/bin/sh' 'export PYTHONPATH=/app/lib/forest' 'exec /usr/bin/python3 -P /app/lib/forest/gnome_demo.py \"$@\"' > /app/bin/forest-gnome-preview",
+        "printf '%s\\n' '#!/bin/sh' 'export PYTHONPATH=/app/lib/forest' 'exec /usr/bin/python3 -P -m forest.gnome.portal_demo \"$@\"' > /app/bin/forest-gnome-portal-demo",
+        "chmod 755 /app/bin/forest-gnome-preview /app/bin/forest-gnome-portal-demo",
+        "install -Dm644 io.github.jasonl111.Forest.Preview.desktop /app/share/applications/io.github.jasonl111.Forest.Preview.desktop",
+        "install -Dm644 io.github.jasonl111.Forest.Preview.metainfo.xml /app/share/metainfo/io.github.jasonl111.Forest.Preview.metainfo.xml",
+        "install -Dm644 upstream/data/forest.svg /app/share/icons/hicolor/scalable/apps/io.github.jasonl111.Forest.Preview.svg"
+      ],
+      "sources": [
+        {
+          "type": "dir",
+          "path": "..",
+          "dest": "upstream",
+          "skip": [
+            ".git",
+            ".flatpak-builder",
+            "build-dir",
+            "repo",
+            "dist",
+            "packaging/cache"
+          ]
+        },
+        {
+          "type": "file",
+          "path": "io.github.jasonl111.Forest.Preview.desktop"
+        },
+        {
+          "type": "file",
+          "path": "io.github.jasonl111.Forest.Preview.metainfo.xml"
+        },
+        {
+          "type": "file",
+          "path": "forest-check-sandbox.sh"
+        },
+        {
+          "type": "file",
+          "path": "forest-gnome-library"
+        }
+      ]
+    }
+  ]
+}

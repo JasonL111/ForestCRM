@@ -1,0 +1,61 @@
+name: GNOME Flatpak
+on:
+  pull_request:
+    paths:
+      - 'flatpak/*Preview*'
+      - 'flatpak/forest-gnome-library'
+      - 'flatpak/gnome-preview-wayland-qa.py'
+      - 'flatpak/python3-deps.json'
+      - 'flatpak/screenshots/forest-gnome-*'
+      - 'tests/gnome_flatpak.py'
+      - '.github/workflows/gnome-flatpak.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 100
+    env:
+      APP: io.github.jasonl111.Forest.Preview
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check preview identity, permissions and screenshots
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          python3 -I tests/gnome_flatpak.py
+          mkdir -p -m 700 "${XDG_RUNTIME_DIR:-$RUNNER_TEMP/runtime}"
+          echo "XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-$RUNNER_TEMP/runtime}" >> "$GITHUB_ENV"
+      - name: Install builder and validate metadata
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends flatpak librsvg2-common dbus-x11 appstream desktop-file-utils
+          desktop-file-validate "flatpak/$APP.desktop"
+          appstreamcli validate "flatpak/$APP.metainfo.xml"
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          dbus-run-session -- flatpak install --user --noninteractive flathub org.flatpak.Builder
+          dbus-run-session -- flatpak run --user --command=flatpak-builder-lint org.flatpak.Builder manifest "flatpak/$APP.json"
+      - name: Build and lint the local Flathub staging repository
+        run: |
+          dbus-run-session -- flatpak run --user --command=flathub-build org.flatpak.Builder "flatpak/$APP.json"
+          dbus-run-session -- flatpak run --user --command=flatpak-builder-lint org.flatpak.Builder repo repo
+      - name: Check installed dependencies and model isolation without weights
+        run: |
+          dbus-run-session -- bash -eu <<'CHECK'
+          flatpak build-bundle repo "$RUNNER_TEMP/preview.flatpak" "$APP" master
+          flatpak install --user --noninteractive --bundle "$RUNNER_TEMP/preview.flatpak"
+          flatpak run --user --command=python3 --env=PYTHONPATH=/app/lib/forest "$APP" -P -c 'import forest.gnome.library, yaml, cryptography.hazmat.primitives.kdf.argon2'
+          flatpak run --user --command=forest-check-sandbox "$APP"
+          CHECK

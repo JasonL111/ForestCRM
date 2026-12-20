@@ -1,0 +1,28 @@
+BEGIN:VCARD
+VERSION:3.0
+PRODID:-//Apple Inc.//iPhone OS 18.0//EN
+N:孙;悦;;;
+FN:孙悦
+X-PHONETIC-FIRST-NAME:Yue
+X-PHONETIC-LAST-NAME:Sun
+NICKNAME:悦悦,Yue
+ORG:Pacific Forest Trust;Science
+TITLE:Field ecologist
+item1.EMAIL;type=INTERNET;type=pref:yue.sun@example.org
+item1.X-ABLabel:_$!<Work>!$_
+TEL;type=CELL;type=VOICE;type=pref:(541) 555-0142
+item2.ADR;type=HOME;type=pref:;;12 Oak St;Corvallis;OR;97330;United States
+BDAY;X-APPLE-OMIT-YEAR=1604:1604-09-03
+NOTE:Met at the \, SAF convention.\nLikes trail running\; asked about LiDAR.
+URL;type=pref:https://example.org/~ysun
+CATEGORIES:conference,ecology
+PHOTO;ENCODING=b;TYPE=PNG:iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4
+ oaGBFTEMLQkAgl1GAWqNFmsAAAAASUVORK5CYII=
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Fischer;Lena;;;
+FN:Lena Fischer
+EMAIL;type=INTERNET:lena.fischer@cascade.example
+TEL;type=WORK:+1 503 555 0199
+END:VCARD
