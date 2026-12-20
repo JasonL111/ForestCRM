@@ -55,14 +55,18 @@ jobs:
       - name: Launch GTK and the explicit Qt fallback on Debian 13
         run: |
           docker run --rm -v /tmp/x/squashfs-root:/opt/forest:ro \
+            -v "$PWD/dist:/packages:ro" \
             -v "$PWD/tests/gnome_packaged_library.py:/library-test.py:ro" \
             -v "$PWD/packaging:/checks:ro" debian:13 bash -ec '
               apt-get update -qq
-              apt-get install -y --no-install-recommends libgl1 libegl1 libxkbcommon0 libdbus-1-3 xvfb xauth dbus-daemon x11-utils xdotool fonts-dejavu-core libglib2.0-0t64
+              apt-get install -y --no-install-recommends libgl1 libegl1 libxkbcommon0 libfontconfig1 libdbus-1-3 xvfb xauth dbus-daemon x11-utils xdotool fonts-dejavu-core libglib2.0-0t64
               cd /opt/forest
               test ! -e /usr/lib/x86_64-linux-gnu/libgtk-4.so.1
               test ! -e /usr/lib/x86_64-linux-gnu/libadwaita-1.so.0
-              xvfb-run -a dbus-run-session -- bash /checks/check-desktop.sh ./AppRun
+              test ! -e gtk/lib/libfontconfig.so.1
+              # Exercise the published entry point without selecting a renderer in the test.
+              xvfb-run -a dbus-run-session -- bash /checks/check-desktop.sh /packages/*.AppImage
+              XDG_CURRENT_DESKTOP=KDE xvfb-run -a dbus-run-session -- bash /checks/check-desktop.sh ./AppRun
               GSK_RENDERER=cairo xvfb-run -a dbus-run-session -- python/bin/forest-gtk -I -B /checks/check-gtk.py
               QT_QPA_PLATFORM=offscreen python/bin/python3.13 -I -B /checks/check-qt.py
             '

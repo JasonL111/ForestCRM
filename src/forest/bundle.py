@@ -242,8 +242,36 @@ def backend_for(choice: ServerChoice, backend: str) -> str:
     return backend
 
 
+def _gtk_display_defaults() -> None:
+    """Select AppImage defaults before GTK opens a display."""
+    import ctypes
+    import platform
+
+    # libepoxy can abort the process if GTK requests a missing GLES library.
+    if not os.environ.get("GSK_RENDERER"):
+        try:
+            ctypes.CDLL("libGLESv2.so.2")
+        except OSError:
+            os.environ["GSK_RENDERER"] = "cairo"
+
+    # The bundled GTK can segfault during Wayland startup on Tumbleweed
+    # Plasma. Prefer XWayland there, retaining native Wayland as a fallback.
+    desktops = os.environ.get("XDG_CURRENT_DESKTOP", "").casefold().split(":")
+    if (os.environ.get("GDK_BACKEND") or not os.environ.get("DISPLAY")
+            or not os.environ.get("WAYLAND_DISPLAY")
+            or not {"kde", "plasma"}.intersection(desktops)):
+        return
+    try:
+        distro = platform.freedesktop_os_release().get("ID")
+    except OSError:
+        return
+    if distro == "opensuse-tumbleweed":
+        os.environ["GDK_BACKEND"] = "x11,wayland"
+
+
 def prepare_gtk() -> None:
     """Configure only the AppImage GTK process, before importing PyGObject."""
+    _gtk_display_defaults()
     gtk = ROOT / "gtk"
     os.environ["GI_TYPELIB_PATH"] = str(gtk / "typelibs")
     os.environ["GSETTINGS_SCHEMA_DIR"] = str(gtk / "share/glib-2.0/schemas")

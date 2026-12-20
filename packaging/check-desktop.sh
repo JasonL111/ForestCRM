@@ -1,7 +1,6 @@
 #!/bin/bash
 # Run on an isolated Xvfb display and session bus.
 set -eu
-export GSK_RENDERER=cairo
 "$@" &
 pid=$!
 window=$(timeout 40 xdotool search --sync --onlyvisible --name '^Forest$' | head -1)
