@@ -64,6 +64,7 @@ jobs:
               test ! -e /usr/lib/x86_64-linux-gnu/libgtk-4.so.1
               test ! -e /usr/lib/x86_64-linux-gnu/libadwaita-1.so.0
               test ! -e gtk/lib/libfontconfig.so.1
+              python/bin/python3.13 -IB /checks/check-dmabuf.py
               bash /checks/wayland-session.sh bash /checks/check-desktop.sh /packages/*.AppImage
               GSK_RENDERER=cairo bash /checks/wayland-session.sh python/bin/forest-gtk -I -B /checks/check-gtk.py
               bash /checks/wayland-session.sh python/bin/python3.13 -I -B /checks/check-qt.py

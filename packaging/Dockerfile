@@ -82,13 +82,38 @@ RUN mkdir -p /out \
 # Only its /usr/local is used: the CPython build that becomes the bundled one.
 FROM ${PYTHON_IMAGE} AS python
 
-FROM docker.io/library/debian:13-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS gtk
+FROM docker.io/library/debian:13-slim@sha256:353279db7fe205451ab3aaf24621c31ce51c344b72fc8a1e9e8003dc03833747 AS gtk-base
+
+# Keep the Debian 13 ABI and backport GTK's linux-dmabuf version limit.
+# build.sh verifies the three source files against sources.txt.
+FROM gtk-base AS gtk-build
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc dpkg-dev meson ninja-build pkg-config gettext glslc sassc libxml2-utils \
+    libgtk-4-dev libvulkan-dev libcloudproviders-dev libtiff-dev libjpeg-dev \
+    libpng-dev libdrm-dev libwayland-dev wayland-protocols libxkbcommon-dev \
+    libharfbuzz-dev libfribidi-dev libzstd-dev
+WORKDIR /src
+COPY packaging/cache/gtk4_* packaging/gtk-dmabuf.patch ./
+RUN dpkg-source -x gtk4_4.18.6+ds-2.dsc gtk4 \
+ && cd gtk4 && patch --fuzz=0 -p1 < ../gtk-dmabuf.patch \
+ && meson setup build --prefix=/usr --wrap-mode=nodownload --buildtype=release -Doptimization=2 \
+      -Dx11-backend=false -Dwayland-backend=true -Dmedia-gstreamer=disabled \
+      -Dcloudproviders=enabled -Dintrospection=disabled -Dbuild-demos=false \
+      -Dbuild-testsuite=false -Dbuild-examples=false -Dbuild-tests=false \
+ && ninja -C build -j"$(nproc)" gtk/libgtk-4.so.1.1800.6 \
+ && install -s build/gtk/libgtk-4.so.1.1800.6 /libgtk-4.so.1
+
+FROM gtk-base AS gtk
 RUN printf "path-include=/usr/share/locale/*\n" >> /etc/dpkg/dpkg.cfg.d/docker
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gir1.2-gtk-4.0 gir1.2-adw-1 libgirepository-1.0-1 librsvg2-common \
     adwaita-icon-theme shared-mime-info gsettings-desktop-schemas
 COPY packaging/gtk-runtime.sh /collect.sh
-RUN bash /collect.sh
+COPY --from=gtk-build /libgtk-4.so.1 /tmp/libgtk-4.so.1
+RUN test "$(dpkg-query -W -f='${Version}' libgtk-4-1)" = "4.18.6+ds-2" \
+ && install /tmp/libgtk-4.so.1 "$(readlink -f /usr/lib/x86_64-linux-gnu/libgtk-4.so.1)" \
+ && bash /collect.sh
+COPY packaging/gtk-dmabuf.patch /runtime/licenses/gtk-dmabuf.patch
 
 # --------------------------------------------------------------- assemble
 # Assembled on Ubuntu (its archive is already in use above); the Debian-built

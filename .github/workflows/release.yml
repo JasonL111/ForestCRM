@@ -125,6 +125,7 @@ jobs:
           Verify each package with \`gh attestation verify FILE --repo $GITHUB_REPOSITORY\`.
           [Source code]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$GITHUB_REF_NAME) · [Third-party sources and licenses]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/THIRD_PARTY.md)
 
+          The bundled GTK runtime limits Wayland DMA-BUF negotiation to v5 to prevent a startup crash on desktops offering v6, including KDE Plasma 6.8.
           Both packages require a native Wayland session. The AppImage checks for a compatible system GTK stack before using its bundled runtime.
           GNOME is the default. Use --qt for the maintenance interface and for external Flatpak libraries.
           AppImage bundles GTK 4 and libadwaita. Use a current x86_64 Linux desktop with glibc 2.39 or newer. Flatpak uses GNOME Platform 50.

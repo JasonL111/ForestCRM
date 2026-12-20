@@ -354,6 +354,7 @@ def main() -> None:
     info = {
         "name": "forest",
         "default_ui": "GNOME",
+        "gtk_patch": "gtk/licenses/gtk-dmabuf.patch",
         "gtk_build_packages": pkg_versions(stage / "gtk/packages.txt"),
         "version": a.version,
         "license": "AGPL-3.0-or-later",

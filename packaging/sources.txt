@@ -22,3 +22,8 @@ a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e  pycparser-3.12
 
 # Debian 13 PyGObject built for the bundled CPython ABI.
 c1a63f7fd1ca15f5ae7483136a7ee736d97955133ec11796a744cedfa7b3aca5  python3-gi_3.50.0-4+b1_amd64.deb  https://deb.debian.org/debian/pool/main/p/pygobject/python3-gi_3.50.0-4+b1_amd64.deb
+
+# Debian 13 GTK sources, including the Debian patch series.
+70015e54c6fa38687b45d6a3e1f49e1566d1d41c33ed58400cd310532d66f3e9  gtk4_4.18.6+ds-2.dsc  https://deb.debian.org/debian/pool/main/g/gtk4/gtk4_4.18.6+ds-2.dsc
+02494d266ccfc6a0c54bb364573c429025bc42698a9fed1fdf9905f414e52332  gtk4_4.18.6+ds.orig.tar.xz  https://deb.debian.org/debian/pool/main/g/gtk4/gtk4_4.18.6+ds.orig.tar.xz
+94508878db32c406ce8836f2a807a6ec7a28981a31ba5413c96b3d9500c3749e  gtk4_4.18.6+ds-2.debian.tar.xz  https://deb.debian.org/debian/pool/main/g/gtk4/gtk4_4.18.6+ds-2.debian.tar.xz

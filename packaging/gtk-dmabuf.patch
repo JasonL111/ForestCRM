@@ -1,0 +1,12 @@
+GTK 4.18.6 Wayland fix for linux-dmabuf v6. Forest CRM, 2026-12-20.
+Backport of the DMA-BUF version limit by Matthias Clasen, GNOME/gtk commit
+e2d0ac2691d2936f852cc09d97e7e70ab4646510 (LGPL-2.0-or-later).
+GTK 4.18 needs main_device, which v6 compositors no longer send.
+
+--- a/gdk/wayland/gdkdisplay-wayland.c
++++ b/gdk/wayland/gdkdisplay-wayland.c
+@@ -369,3 +369,3 @@
+       display_wayland->linux_dmabuf =
+-        wl_registry_bind (display_wayland->wl_registry, id, &zwp_linux_dmabuf_v1_interface, version);
++        wl_registry_bind (display_wayland->wl_registry, id, &zwp_linux_dmabuf_v1_interface, MIN (version, 5));
+       feedback = zwp_linux_dmabuf_v1_get_default_feedback (display_wayland->linux_dmabuf);
