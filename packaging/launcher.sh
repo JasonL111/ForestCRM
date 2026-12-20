@@ -38,7 +38,16 @@ case "${QT_IM_MODULE:-}" in
         ;;
 esac
 
+# Both interfaces use the native Wayland socket. Do not fall back to XWayland.
+unset DISPLAY
+export GDK_BACKEND=wayland QT_QPA_PLATFORM=wayland
+
 if [ "$#" = 0 ] && [ "${FOREST_UI:-}" != qt ]; then
+    # Probe out of process, before the application sees settings or a library.
+    # Keep the host and bundled GTK stacks in separate interpreters.
+    if GSK_RENDERER=cairo "$root/python/bin/python3.13" -I -B -c 'from forest.bundle import system_gtk_available; raise SystemExit(not system_gtk_available())' 2>/dev/null; then
+        exec "$root/python/bin/python3.13" -I -B -m forest
+    fi
     exec "$root/python/bin/forest-gtk" -I -B -m forest
 fi
 exec "$root/python/bin/python3.13" -I -B -m forest "$@"

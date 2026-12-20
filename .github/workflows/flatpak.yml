@@ -6,6 +6,7 @@ on:
       - "src/forest/**"
       - "data/**"
       - "packaging/check-desktop.sh"
+      - "packaging/wayland-session.sh"
       - "flatpak/**"
       - "tests/gnome_packaged_library.py"
       - "packaging/check-qt.py"
@@ -34,7 +35,7 @@ jobs:
       - name: Install Flatpak and SVG support
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder librsvg2-common dbus-x11 elfutils xvfb xauth x11-utils xdotool
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder librsvg2-common dbus-daemon elfutils weston
           flatpak --version
           flatpak-builder --version
           df -h /
@@ -64,11 +65,12 @@ jobs:
         run: |
           export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$RUNNER_TEMP/runtime}"
           mkdir -p -m 700 "$XDG_RUNTIME_DIR"
-          xvfb-run -a dbus-run-session -- bash -eu <<'CHECK'
+          bash packaging/wayland-session.sh bash -eu <<'CHECK'
           flatpak install --user --noninteractive --bundle dist/*.flatpak
           flatpak run --user --command=python3 --env=PYTHONPATH=/app/lib/forest "$APP" -c 'import forest, PySide6.QtWidgets, yaml, cryptography.hazmat.primitives.kdf.argon2'
-          bash packaging/check-desktop.sh flatpak run --user --env=GSK_RENDERER=cairo "$APP"
-          flatpak run --user --command=python3 --env=PYTHONPATH=/app/lib/forest --env=QT_QPA_PLATFORM=offscreen "$APP" -P - < packaging/check-qt.py
+          if flatpak info --user --show-permissions "$APP" | grep -E "^sockets=.*x11"; then exit 1; fi
+          bash packaging/check-desktop.sh flatpak run --user --env=WAYLAND_DEBUG=client --env=GSK_RENDERER=cairo "$APP"
+          flatpak run --user --command=python3 --env=PYTHONPATH=/app/lib/forest --env=QT_QPA_PLATFORM=wayland "$APP" -P - < packaging/check-qt.py
           flatpak run --user --command=python3 --env=PYTHONPATH=/app/lib/forest --env=GSK_RENDERER=cairo "$APP" -P - < tests/gnome_packaged_library.py
           flatpak run --user --command=forest-check-sandbox "$APP"
           CHECK

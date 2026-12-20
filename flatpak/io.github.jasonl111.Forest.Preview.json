@@ -6,16 +6,12 @@
   "command": "forest-gnome-preview",
   "finish-args": [
     "--socket=wayland",
-    "--socket=fallback-x11",
-    "--share=ipc",
     "--device=dri",
     "--share=network",
     "--socket=pulseaudio"
   ],
   "// permissions": {
     "--socket=wayland": "Native GNOME window on Wayland.",
-    "--socket=fallback-x11": "Display the window on desktops without Wayland.",
-    "--share=ipc": "Shared memory for the X11 fallback.",
     "--device=dri": "GTK rendering and Vulkan compute for the isolated model.",
     "--socket=pulseaudio": "Microphone for explicitly started Capture dictation only. The model sub-sandbox has no audio access.",
     "--share=network": "Only for user-confirmed preset downloads in library mode. The model sub-sandbox has no network."

@@ -14,10 +14,8 @@ sdk: org.gnome.Sdk
 command: forest
 
 finish-args:
-  # Window: Wayland, or X11 where there is no Wayland
-  - --share=ipc
+  # Native Wayland only
   - --socket=wayland
-  - --socket=fallback-x11
   # GPU: GTK drawing, and Vulkan for llama-server (handed to the model's
   # sub-sandbox with --sandbox-flag=share-gpu, nothing else is)
   - --device=dri

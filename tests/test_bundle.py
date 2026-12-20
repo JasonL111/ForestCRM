@@ -343,3 +343,51 @@ def test_launcher_environment(tmp_path, env, want):
     assert lines[0] == "-I -B -m forest /tmp/lib"
     got = dict(line.split("=", 1) for line in lines[1:])
     assert got == want
+
+
+@pytest.mark.parametrize(("probe", "args", "expected"), [
+    (0, [], "python3.13"), (1, [], "forest-gtk"), (139, [], "forest-gtk"),
+    (1, ["--qt"], "python3.13"), (1, ["library"], "python3.13"),
+])
+def test_appimage_uses_only_wayland(tmp_path, probe, args, expected):
+    launcher = tmp_path / "bin/forest"
+    launcher.parent.mkdir()
+    shutil.copy2(LAUNCHER, launcher)
+    interpreters = tmp_path / "python/bin"
+    interpreters.mkdir(parents=True)
+    for name in ("python3.13", "forest-gtk"):
+        fake = interpreters / name
+        fake.write_text("""#!/bin/sh
+set -eu
+test "$GDK_BACKEND" = wayland
+test "$QT_QPA_PLATFORM" = wayland
+test -z "${DISPLAY:-}"
+if [ "$3" = -c ]; then
+    echo probe >> "$LOG"
+    exit "$PROBE"
+fi
+echo "${0##*/} $*" >> "$LOG"
+""")
+        fake.chmod(0o755)
+    log = tmp_path / "log"
+    env = dict(PATH="/usr/bin:/bin", PROBE=str(probe), LOG=str(log), DISPLAY=":0",
+               WAYLAND_DISPLAY="wayland-0", GDK_BACKEND="x11", QT_QPA_PLATFORM="xcb")
+    subprocess.run([launcher, *args], env=env, timeout=10, check=True)
+    assert log.read_text().splitlines() == ([] if args else ["probe"]) + [
+        " ".join([expected, "-I", "-B", "-m", "forest", *args])]
+
+
+def test_system_gtk_keeps_host_typelibs_and_loaders(monkeypatch):
+    monkeypatch.setattr("sys.executable", "/app/python/bin/python3.13")
+    for key in ("GI_TYPELIB_PATH", "GSETTINGS_SCHEMA_DIR", "GDK_PIXBUF_MODULE_FILE"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.delenv("GSK_RENDERER", raising=False)
+
+    def missing_library(name):
+        raise OSError(name)
+
+    monkeypatch.setattr("ctypes.CDLL", missing_library)
+    bundle.prepare_gtk()
+    assert os.environ["GSK_RENDERER"] == "cairo"
+    for key in ("GI_TYPELIB_PATH", "GSETTINGS_SCHEMA_DIR", "GDK_PIXBUF_MODULE_FILE"):
+        assert key not in os.environ

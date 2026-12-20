@@ -35,8 +35,7 @@ D-Bus activation. Test with fictional data only.
 ## Permission boundary
 
 The manifest documents each finish argument in a JSON comment property.
-Wayland is preferred. X11 and its shared memory are for fallback only.
-Flatpak may also serialize the implied `x11` bit alongside `fallback-x11`.
+The preview requires Wayland and does not grant access to X11 or host IPC.
 DRI provides GTK rendering and Vulkan compute. The outer app has network
 access for confirmed model downloads. Flatpak grants this at app scope,
 not per click. The existing model guard verifies the offline sub-sandbox.

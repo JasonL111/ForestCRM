@@ -242,8 +242,36 @@ def backend_for(choice: ServerChoice, backend: str) -> str:
     return backend
 
 
+def system_gtk_available() -> bool:
+    """Probe the host stack in a fresh process, before loading any user data."""
+    from .harden import disable_core_dumps
+    disable_core_dumps()
+    try:
+        import gi
+        gi.require_versions({"Gtk": "4.0", "Adw": "1"})
+        from gi.repository import Adw, Gtk
+    except (ImportError, OSError, ValueError):
+        return False
+    return (Gtk.get_minor_version() >= 18 and Adw.get_minor_version() >= 7
+            and Gtk.init_check())
+
+
 def prepare_gtk() -> None:
     """Configure only the AppImage GTK process, before importing PyGObject."""
+    import ctypes
+    import sys
+
+    # libepoxy can abort if GTK requests GLES on a desktop without it.
+    if not os.environ.get("GSK_RENDERER"):
+        try:
+            ctypes.CDLL("libGLESv2.so.2")
+        except OSError:
+            os.environ["GSK_RENDERER"] = "cairo"
+
+    # Only forest-gtk has an RPATH into gtk/lib. The regular interpreter
+    # must use the host's matching typelibs, schemas and image loaders.
+    if Path(sys.executable).name != "forest-gtk":
+        return
     gtk = ROOT / "gtk"
     os.environ["GI_TYPELIB_PATH"] = str(gtk / "typelibs")
     os.environ["GSETTINGS_SCHEMA_DIR"] = str(gtk / "share/glib-2.0/schemas")

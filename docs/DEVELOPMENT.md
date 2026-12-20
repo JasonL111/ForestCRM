@@ -140,7 +140,7 @@ packaging/build.sh
 
 AppImage 的组成：Python 3.13、PyGObject、PySide6/Qt 6、PyYAML、cryptography、llama-server（Vulkan）、bubblewrap、JetBrains Mono 和思源黑体（简体中文子集的 Regular、Medium、Bold）。有 FUSE 3（`fusermount3`）时直接挂载运行；没有时先解到 `$TMPDIR` 的临时目录，退出时删除，启动会慢几秒。
 
-AppImage 从固定镜像的 Debian 13 签名软件源收集 GTK 4、libadwaita、GI 类型库、图标主题、翻译和运行库。PyGObject 来自固定哈希的 Debian 软件包。GTK 专用解释器使用相对 RPATH，Qt、外部程序和模型不继承这条搜索路径。CI 在未安装 GTK 4 和 libadwaita 的 Debian 13 容器中检查实际加载路径、图标、资料库和 Qt 回退。保留系统的 glibc（当前要求 2.39+）、图形驱动、字体及桌面服务。
+AppImage 从固定镜像的 Debian 13 签名软件源收集 GTK 4、libadwaita、GI 类型库、图标主题、翻译和运行库。PyGObject 来自固定哈希的 Debian 软件包。正式包只使用原生 Wayland。AppImage 启动时用独立进程检查系统 GTK 4.18+ 和 libadwaita 1.7+ 能否初始化。检查通过时使用系统库及配套的类型信息，否则使用包内 GTK。包内 GTK 专用解释器使用相对 RPATH，Qt、外部程序和模型不继承这条搜索路径。CI 在未安装 GTK 4 和 libadwaita 的 Debian 13 容器中检查实际加载路径、图标、资料库和 Qt 回退。保留系统的 glibc（当前要求 2.39+）、图形驱动、字体及桌面服务。
 
 ### Flatpak
 
@@ -148,7 +148,7 @@ AppImage 从固定镜像的 Debian 13 签名软件源收集 GTK 4、libadwaita�
 
 ### GitHub Actions
 
-- 改动 `src/forest/` 或 `data/` 时两种包都会构建。在虚拟显示器下验证 GTK 启动、加密库读写和锁定，并以离屏方式验证 Qt 回退。
+- 改动 `src/forest/` 或 `data/` 时两种包都会构建。在独立的 Weston 会话中验证 Wayland 窗口首帧、加密库读写和锁定，以及 Qt 的 Wayland 后端。
 - 改动 `packaging/` 或 `flatpak/` 时，CI 会试打对应的包。也可以在 Actions 里手动运行 `appimage` 或 `flatpak`，产物保留 7 天。
 - AppImage 的检查用包里的 Python、bubblewrap 和模型启动参数运行 `llama-server --version`，再模拟找不到 bubblewrap，确认模型不会启动。
 - Flatpak 的检查安装刚生成的单文件包，在子沙箱里运行设备检查，并验证多给网络或设置目录时会拒绝运行。

@@ -19,18 +19,19 @@ def verify():
     qt = (PACKAGE / "io.github.jasonl111.Forest.yml").read_text()
     allowed = set(re.findall(r"^  - (--\S+)$", qt, re.MULTILINE))
     grants = set(manifest["finish-args"])
-    assert grants == {"--share=ipc", "--socket=wayland", "--socket=fallback-x11",
+    assert grants == {"--socket=wayland",
                       "--device=dri", "--share=network", "--socket=pulseaudio"}
-    assert grants <= allowed
+    assert grants == allowed
     assert set(manifest["// permissions"]) == grants
     assert all(reason.strip() for reason in manifest["// permissions"].values())
     policy = runpy.run_path(str(PACKAGE / "gnome-preview-wayland-qa.py"))
     expected = {"sockets": "socket", "devices": "device", "shared": "share"}
     assert grants == {f"--{expected[k]}={v}" for k, values in policy["EXPECTED_CONTEXT"].items()
                       for v in values}
-    sample = "[Context]\nshared=network;ipc;\nsockets=x11;wayland;fallback-x11;pulseaudio;\ndevices=dri;"
+    sample = "[Context]\nshared=network;\nsockets=wayland;pulseaudio;\ndevices=dri;"
     policy["check_permissions"](sample)
-    for unsafe in (sample.replace("fallback-x11;", ""), sample + "\nfilesystems=home;",
+    for unsafe in (sample.replace("wayland;", "wayland;fallback-x11;"),
+                   sample.replace("wayland;", "wayland;x11;"), sample + "\nfilesystems=home;",
                    sample.replace("pulseaudio;", ""), sample.replace("wayland;", "wayland;ssh-auth;")):
         try:
             policy["check_permissions"](unsafe)

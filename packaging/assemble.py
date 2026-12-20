@@ -61,13 +61,12 @@ PYSIDE_KEEP = {"__init__.py", "_config.py", "_git_pyside_version.py", "py.typed"
                "QtCore.abi3.so", "QtGui.abi3.so", "QtWidgets.abi3.so", "QtDBus.abi3.so",
                "libpyside6.abi3.so.6.12", "Qt", "PySide6_Essentials.json"}
 QT_PLUGINS_KEEP = {
-    "platforms": {"libqxcb.so", "libqwayland.so", "libqoffscreen.so", "libqminimal.so"},
+    "platforms": {"libqwayland.so", "libqoffscreen.so", "libqminimal.so"},
     "platformthemes": {"libqxdgdesktopportal.so"},
     "platforminputcontexts": {"libcomposeplatforminputcontextplugin.so",
                               "libibusplatforminputcontextplugin.so"},
     "imageformats": {"libqsvg.so", "libqico.so", "libqjpeg.so", "libqgif.so"},
     "iconengines": {"libqsvgicon.so"},
-    "xcbglintegrations": None,                          # all
     "wayland-decoration-client": None,
     "wayland-graphics-integration-client": None,
     "wayland-shell-integration": {"libxdg-shell.so"},
