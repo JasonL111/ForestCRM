@@ -21,8 +21,8 @@ The Linux x86_64 packages use GTK 4 and libadwaita by default. Qt remains availa
 
 A native Wayland session is required for both GTK and Qt. The AppImage checks for compatible system GTK 4 and libadwaita libraries on startup. It uses its bundled GTK stack if the system check fails.
 
-- **AppImage** bundles Python, PyGObject, GTK 4, libadwaita, schemas and GI typelibs. No GNOME installation is required. Use an x86_64 desktop with glibc 2.39+ (tested on Debian 13), system fonts and graphics drivers. Append `--qt` to use Qt.
-- **Flatpak** stores GNOME libraries and exports in `~/.var/app/io.github.jasonl111.Forest/data/libraries/`. Back them up elsewhere before deleting app data. Open existing external folders with `flatpak run io.github.jasonl111.Forest --qt`. No automatic migration occurs.
+- **[AppImage](https://github.com/JasonL111/ForestCRM/releases/download/v2.0.2/forest-2.0.2-x86_64.AppImage)** ([SHA-256](https://github.com/JasonL111/ForestCRM/releases/download/v2.0.2/forest-2.0.2-x86_64.AppImage.sha256)) bundles Python, PyGObject, GTK 4, libadwaita, schemas and GI typelibs. No GNOME installation is required. Use an x86_64 desktop with glibc 2.39+ (tested on Debian 13), system fonts and graphics drivers. Append `--qt` to use Qt.
+- **[Flatpak](https://github.com/JasonL111/ForestCRM/releases/download/v2.0.2/forest-2.0.2-x86_64.flatpak)** ([SHA-256](https://github.com/JasonL111/ForestCRM/releases/download/v2.0.2/forest-2.0.2-x86_64.flatpak.sha256)) stores GNOME libraries and exports in `~/.var/app/io.github.jasonl111.Forest/data/libraries/`. Back them up elsewhere before deleting app data. Open existing external folders with `flatpak run io.github.jasonl111.Forest --qt`. No automatic migration occurs.
 
 Download one package and its matching `.sha256` file from the [v2.0.2 Community Release](https://github.com/JasonL111/ForestCRM/releases/tag/v2.0.2). Run the commands for that format in the download directory. Stop if verification fails.
 

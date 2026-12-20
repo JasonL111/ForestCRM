@@ -261,7 +261,7 @@ def prepare_gtk() -> None:
     import ctypes
     import sys
 
-    # libepoxy can abort if GTK requests GLES on a desktop without it.
+    # libepoxy can abort if GTK tries to load GLES on a desktop without it.
     if not os.environ.get("GSK_RENDERER"):
         try:
             ctypes.CDLL("libGLESv2.so.2")

@@ -21,8 +21,8 @@ Linux x86_64 安装包默认使用 GTK 4 和 libadwaita。Qt 界面继续提供�
 
 GTK 和 Qt 均须在原生 Wayland 会话中运行。AppImage 启动时会检查系统的 GTK 4 和 libadwaita，系统环境不满足要求时使用随包提供的 GTK 运行库。
 
-- **AppImage** 内置 Python、PyGObject、GTK 4、libadwaita、设置架构和 GI 类型库，无需安装 GNOME。适用于 glibc 2.39+ 的 x86_64 桌面系统（在 Debian 13 上测试），使用系统字体和显卡驱动。启动命令末尾加 `--qt` 可回退。
-- **Flatpak** 的 GNOME 资料库和导出文件保存在 `~/.var/app/io.github.jasonl111.Forest/data/libraries/`。删除应用数据前，请先备份到其他位置。旧库不会自动迁移。打开外部文件夹用 `flatpak run io.github.jasonl111.Forest --qt`。
+- **[AppImage](https://github.com/JasonL111/ForestCRM/releases/download/v2.0.2/forest-2.0.2-x86_64.AppImage)** ([SHA-256](https://github.com/JasonL111/ForestCRM/releases/download/v2.0.2/forest-2.0.2-x86_64.AppImage.sha256)) 内置 Python、PyGObject、GTK 4、libadwaita、设置架构和 GI 类型库，无需安装 GNOME。适用于 glibc 2.39+ 的 x86_64 桌面系统（在 Debian 13 上测试），使用系统字体和显卡驱动。启动命令末尾加 `--qt` 可回退。
+- **[Flatpak](https://github.com/JasonL111/ForestCRM/releases/download/v2.0.2/forest-2.0.2-x86_64.flatpak)** ([SHA-256](https://github.com/JasonL111/ForestCRM/releases/download/v2.0.2/forest-2.0.2-x86_64.flatpak.sha256)) 的 GNOME 资料库和导出文件保存在 `~/.var/app/io.github.jasonl111.Forest/data/libraries/`。删除应用数据前，请先备份到其他位置。旧库不会自动迁移。打开外部文件夹用 `flatpak run io.github.jasonl111.Forest --qt`。
 
 从 [v2.0.2 社区版](https://github.com/JasonL111/ForestCRM/releases/tag/v2.0.2) 下载一种安装包和对应的 `.sha256` 文件，保存在同一目录。在该目录运行下方对应的命令。校验失败时请停止安装。
 
