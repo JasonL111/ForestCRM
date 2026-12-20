@@ -13,7 +13,7 @@ The Community Edition currently focuses on **Linux**. We publish stable open-sou
 - **[Capture](docs/USER-GUIDE.md#速记)** lets you type or dictate a note about several people. A local model sorts it by person. You review and confirm what gets saved.
 - **[Assistant](docs/USER-GUIDE.md#助手)** helps you prepare for a meeting. Select the relevant notes and ask “What did I promise last time?” You can also chat without sharing any notes.
 
-![Forest CRM contact details in GNOME](docs/hig/115/profile-en-light.png)
+![Forest CRM for GNOME showing a contact’s details, important dates and follow-ups](docs/screenshots/forest-gnome-en-light.png)
 
 ## Installation
 

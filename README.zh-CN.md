@@ -13,7 +13,7 @@
 - **[速记](docs/USER-GUIDE.md#速记)**　用文字或语音一次记下几个人的近况，由本地模型分人整理。你逐条核对，确认后再归档。
 - **[助手](docs/USER-GUIDE.md#助手)**　会面前，选好要引用的笔记，问一句「上次见面我答应了什么？」也可以不带笔记自由交谈。
 
-![Forest CRM 的 GNOME 版联系人资料](docs/hig/115/profile-zh-light.png)
+![Forest CRM 的 GNOME 版：联系人资料、重要日期和待办](docs/screenshots/forest-gnome-zh-light.png)
 
 ## 安装
 
