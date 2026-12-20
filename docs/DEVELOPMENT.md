@@ -116,7 +116,7 @@ python3 -B -m pytest
 - 沙箱测试会真的用 bwrap 建立沙箱。bwrap 无法建立沙箱的机器（比如部分容器）上，这几项会显示为 skipped，其余沙箱测试改用 `tests/fake_bwrap.py` 运行。
 - 测试只使用 `tests/fixtures/library/` 里的虚构人物，并且都在临时目录的副本上进行。`-B` 加上 pytest 配置里的 `-p no:cacheprovider`，跑完不会在仓库里留下缓存文件。
 
-CI（`.github/workflows/ci.yml`）在每次推送和 Pull Request 时运行完整测试，使用真正的 bubblewrap，任何测试被跳过都算失败。
+CI（`.github/workflows/ci.yml`）在每次推送和 Pull Request 时运行完整测试，使用真正的 bubblewrap，任何测试被跳过都算失败。只改 Markdown 或图片的推送和 Pull Request 不运行这套测试；`src/`、`data/`、`tests/` 和 `.github/` 下的这类文件仍会触发，因为应用和测试会读取其中的图标和测试数据。
 
 ## 打包
 

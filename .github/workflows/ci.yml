@@ -9,7 +9,38 @@ name: tests
 on:
   push:
     branches: ["**"]
+    paths:
+      # Skip the tests when a change only touches Markdown or images.
+      # paths-ignore can't add files back, so this lists everything and
+      # then removes them: the app and the tests read the Markdown and
+      # images under src/, data/ and tests/ (icons, fixtures), so those
+      # still run the tests.
+      - "**"
+      - "!**/*.md"
+      - "!**/*.png"
+      - "!**/*.jpg"
+      - "!**/*.jpeg"
+      - "!**/*.gif"
+      - "!**/*.svg"
+      - "!**/*.webp"
+      - "src/**"
+      - "data/**"
+      - "tests/**"
+      - ".github/**"
   pull_request:
+    paths:  # the same list as push
+      - "**"
+      - "!**/*.md"
+      - "!**/*.png"
+      - "!**/*.jpg"
+      - "!**/*.jpeg"
+      - "!**/*.gif"
+      - "!**/*.svg"
+      - "!**/*.webp"
+      - "src/**"
+      - "data/**"
+      - "tests/**"
+      - ".github/**"
   workflow_call:
 
 permissions: {}
