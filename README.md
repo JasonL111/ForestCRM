@@ -1,4 +1,4 @@
-# Forest CRM
+# Forest CRM Community Edition
 
 **English** · [简体中文](README.zh-CN.md)
 
